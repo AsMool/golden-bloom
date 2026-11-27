@@ -1,10 +1,30 @@
-import { createClient } from '@supabase/supabase-js'
-import { SUPABASE_KEY, SUPABASE_URL } from './config'
+import { AUTH_URL, DATA_API_URL } from './config'
 import type { CategoryId, Gender, Member, Note, Paper, QueuedNote, ReportReason, Sort, Stats } from './types'
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-})
+// A short-lived anonymous token for the Data API, fetched once and reused until it is about to expire.
+let token: { value: string; expiresAt: number } | null = null
+async function anonymousToken(fresh = false): Promise<string> {
+  if (!fresh && token && token.expiresAt - 60 > Date.now() / 1000) return token.value
+  const res = await fetch(`${AUTH_URL}/token/anonymous`)
+  if (!res.ok) throw new Error('token')
+  const body = (await res.json()) as { token: string; expires_at: number }
+  token = { value: body.token, expiresAt: body.expires_at }
+  return token.value
+}
+
+type RpcResult = { data: unknown; error: { code?: string; message: string } | null }
+async function rpc(fn: string, args: Record<string, unknown>, retry = true): Promise<RpcResult> {
+  const res = await fetch(`${DATA_API_URL}/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await anonymousToken(!retry)}` },
+    body: JSON.stringify(args),
+  })
+  if (res.status === 401 && retry) return rpc(fn, args, false)
+  const text = await res.text()
+  const body = text ? JSON.parse(text) : null
+  if (!res.ok) return { data: null, error: body ?? { message: res.statusText } }
+  return { data: body, error: null }
+}
 
 // The database answers with a short code (unkind_words, slow_down...) when it says no.
 export class GardenError extends Error {
@@ -18,7 +38,7 @@ export class GardenError extends Error {
 async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   let result
   try {
-    result = await supabase.rpc(fn, args)
+    result = await rpc(fn, args)
   } catch {
     throw new GardenError('network')
   }

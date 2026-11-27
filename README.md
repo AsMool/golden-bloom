@@ -27,7 +27,7 @@ Golden Bloom is a body-positivity and self-love website made for a class project
 
 - **Site:** React, TypeScript and Vite, with no UI framework. Fonts: Fraunces, Onest and Shantell Sans (all open source, served from the site itself).
 - **Drawings:** every flower, the spiral logo and the icons are drawn with code in `scripts/art`. Run `npm run art` to redraw the SVGs, or `npm run art -- --png` to also redraw the app icons and the link preview picture (needs Chromium).
-- **Database:** [Supabase](https://supabase.com) (Postgres, in Paris). The tables live in a private schema that the site cannot read directly; the site only calls the functions in `supabase/migrations`, which check every request. The key in `src/lib/config.ts` is the public "publishable" key, so it is fine for it to be in the code.
+- **Database:** [Neon](https://neon.com) (Postgres, in Frankfurt), reached through its Data API. The tables live in a private schema that the site cannot read directly; the site only calls the functions in `supabase/migrations` (the folder kept its old name), which check every request. The site uses a short-lived anonymous token, so there is no secret in the code.
 - **Hosting:** [Vercel](https://vercel.com), connected to this repository: every push to `main` goes live a minute later. Settings are in `vercel.json`.
 
 ## Working on it
@@ -37,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-The dev server uses the real garden by default, so anything you post there is real. To use another database, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
+The dev server uses the real garden by default, so anything you post there is real. To use another database, set `VITE_NEON_HOST` (the Neon endpoint host).
 
 ### Tests
 
@@ -61,7 +61,7 @@ Or from GitHub: **Actions → Live site check → Run workflow** (leave the addr
 
 ## Looking after the garden
 
-Moderators unlock their tools in **Me → Settings** with the moderator code. If someone forgets their password, a moderator types their name in the **Locked out?** card at the bottom of the moderation page and gets a temporary password to give them. Things only the database owner can do, in the Supabase SQL editor:
+Moderators unlock their tools in **Me → Settings** with the moderator code. If someone forgets their password, a moderator types their name in the **Locked out?** card at the bottom of the moderation page and gets a temporary password to give them. Things only the database owner can do, in the Neon SQL editor:
 
 ```sql
 -- change the moderator code
